@@ -1,7 +1,8 @@
 # nix-pins
 
 Versions and hashes of prebuilt apps that are not in nixpkgs, kept up to date
-by a script so that nobody edits them by hand.
+by a script that GitHub runs every day, so that nobody edits them by hand or has
+to remember to update them.
 
 Nix only fetches a download whose hash it already knows, and `nix flake update`
 can only follow git repositories. GitHub release files have the version in their
@@ -19,6 +20,8 @@ pins = lib.importJSON "${inputs.nix-pins}/pins.json";
 ```
 
 `nix flake update nix-pins` then moves the configuration to the pinned versions.
+Because this repository updates itself, a plain `nix flake update` picks up new
+releases too.
 
 ## Files
 
@@ -53,7 +56,26 @@ as it was.
 Add an entry to `sources.json`, run the script, and commit both files. The
 configuration also needs a package that reads the new entry.
 
-## Running it
+## The daily update
+
+The workflow `.github/workflows/update.yml` runs `update.py` every day at
+04:23 UTC. If `pins.json` changed, it commits the file as `github-actions[bot]`
+and pushes straight to `main`. To update at once, run the workflow from the
+repository's Actions tab or with `gh workflow run update.yml`.
+
+If a run fails, for example because upstream renamed its release files, `pins.json`
+stays as it was and the pins stop moving until the cause is fixed. GitHub
+notifies the person who created the workflow, if they have notifications for
+Actions turned on.
+
+GitHub disables scheduled workflows in a public repository after 60 days
+without repository activity. Its documentation does not say what counts as
+activity, whether the bot's own commits count, or whether anyone is told. While
+the apps release every few days, the bot commits often, but if the pins stop
+moving without an error, look at the Actions tab. Turn the workflow back on there
+or with `gh workflow enable update.yml`.
+
+## Running it by hand
 
 ```sh
 uv run update.py

@@ -1,0 +1,37 @@
+# Keeps pins.json current, so that `nix flake update` in the NixOS configuration
+# finds new releases without anyone running update.py by hand.
+name: Update pins
+
+on:
+  schedule:
+    # Every day at 04:23 UTC. The odd minute only avoids the top of the hour,
+    # when GitHub's scheduled jobs queue up.
+    - cron: "23 4 * * *"
+  # Allows a run on demand, from the Actions tab or with `gh workflow run`.
+  workflow_dispatch:
+
+permissions:
+  # Needed to push the commit that updates pins.json.
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # update.py uses only the standard library, so the runner's own python3
+      # is enough. If it fails, the step fails and pins.json is left as it was.
+      - run: python3 update.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # The commit goes straight to main, not into a pull request, because a
+      # pull request would wait for someone to merge it.
+      - name: Commit changed pins
+        run: |
+          git diff --quiet pins.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Update pins" pins.json
+          git push
