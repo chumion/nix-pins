@@ -1,0 +1,10 @@
+[project]
+name = "nix-pins"
+version = "0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "ty"]
+
+[tool.uv]
+package = false
